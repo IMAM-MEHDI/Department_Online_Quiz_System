@@ -18,21 +18,37 @@
             </div>
         </div>
         <nav aria-label="Primary navigation">
-            <button type="button" class="nav active" data-view="dashboard" title="Dashboard">
+            <button type="button" class="nav active" data-view="dashboard" data-roles="student,teacher,admin" title="Dashboard">
                 <span class="nav-icon" aria-hidden="true">⌂</span>
                 <span class="nav-label">Dashboard</span>
             </button>
-            <button type="button" class="nav" data-view="quizzes" title="Available Quizzes">
+            <button type="button" class="nav" data-view="quizzes" data-roles="student,teacher" title="Available Quizzes">
                 <span class="nav-icon" aria-hidden="true">▣</span>
                 <span class="nav-label">Available Quizzes</span>
             </button>
-            <button type="button" class="nav" data-view="results" title="My Results">
+            <button type="button" class="nav" data-view="results" data-roles="student" title="My Results">
                 <span class="nav-icon" aria-hidden="true">◷</span>
                 <span class="nav-label">My Results</span>
             </button>
-            <button type="button" class="nav" data-view="admin" title="Create Quiz">
+            <button type="button" class="nav hidden" data-view="admin" data-roles="teacher" title="Create Quiz">
                 <span class="nav-icon" aria-hidden="true">＋</span>
                 <span class="nav-label">Create Quiz</span>
+            </button>
+            <button type="button" class="nav hidden" data-view="manageQuizzes" data-roles="teacher,admin" title="Manage Quizzes">
+                <span class="nav-icon" aria-hidden="true">☰</span>
+                <span class="nav-label">Manage Quizzes</span>
+            </button>
+            <button type="button" class="nav hidden" data-view="classResults" data-roles="teacher,admin" title="Class Results">
+                <span class="nav-icon" aria-hidden="true">📊</span>
+                <span class="nav-label">Class Results</span>
+            </button>
+            <button type="button" class="nav hidden" data-view="subjects" data-roles="admin" title="Manage Subjects">
+                <span class="nav-icon" aria-hidden="true">📚</span>
+                <span class="nav-label">Subjects</span>
+            </button>
+            <button type="button" class="nav hidden" data-view="users" data-roles="admin" title="Manage Users">
+                <span class="nav-icon" aria-hidden="true">👥</span>
+                <span class="nav-label">Users</span>
             </button>
         </nav>
         <div class="sidefoot">Local demo version<br><small>Saved in this browser</small></div>
@@ -44,20 +60,28 @@
                 <small>DEPARTMENT PORTAL</small>
                 <h1 id="pageTitle">Dashboard</h1>
             </div>
-            <div class="user">👤 Student</div>
+            <div class="role-box">
+                <label for="roleSelect" class="sr-only">Switch Role</label>
+                <span aria-hidden="true">👤</span>
+                <select id="roleSelect" aria-label="Active role">
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
         </header>
 
         <section id="dashboard" class="view">
             <div class="hero">
-                <small>WELCOME BACK</small>
-                <h2>Learn. Practice. Improve.</h2>
-                <p>Check your quizzes and track your progress.</p>
-                <button type="button" class="lightbtn" data-goto="quizzes">Explore quizzes →</button>
+                <small id="heroTag">WELCOME BACK</small>
+                <h2 id="heroTitle">Learn. Practice. Improve.</h2>
+                <p id="heroDesc">Check your quizzes and track your progress.</p>
+                <button type="button" class="lightbtn" id="heroBtn" data-goto="quizzes">Explore quizzes →</button>
             </div>
             <div class="stats">
-                <div><small>Available Quizzes</small><b id="available">0</b></div>
-                <div><small>Quizzes Completed</small><b id="completed">0</b></div>
-                <div><small>Average Score</small><b id="average">0%</b></div>
+                <div><small id="stat1Label">Available Quizzes</small><b id="available">0</b></div>
+                <div><small id="stat2Label">Quizzes Completed</small><b id="completed">0</b></div>
+                <div><small id="stat3Label">Average Score</small><b id="average">0%</b></div>
             </div>
             <div class="heading">
                 <div>
@@ -95,14 +119,15 @@
         <section id="admin" class="view hidden">
             <div class="formbox">
                 <h3>Create quiz</h3>
-                <p>Starter version: create a quiz containing one MCQ. Fields marked <span class="req">*</span> are required.</p>
+                <p>Teacher control: build a multiple-choice quiz. Fields marked <span class="req">*</span> are required.</p>
                 <div id="formFeedback" class="notice error hidden" role="alert"></div>
                 <form id="createForm">
                     <label>Quiz title <span class="req" aria-hidden="true">*</span>
                         <input name="title" required placeholder="e.g., Genetics Basics">
                     </label>
-                    <label>Category <span class="req" aria-hidden="true">*</span>
-                        <input name="category" required placeholder="Zoology, Ecology, etc.">
+                    <label>Category / Subject <span class="req" aria-hidden="true">*</span>
+                        <input name="category" id="categoryInput" list="subjectSuggestions" required placeholder="Zoology, Ecology, etc.">
+                        <datalist id="subjectSuggestions"></datalist>
                     </label>
                     <label>Description
                         <textarea name="description" rows="2" placeholder="Brief summary of the quiz topic"></textarea>
@@ -110,34 +135,81 @@
                     <label>Duration (minutes) <span class="req" aria-hidden="true">*</span>
                         <input name="duration" type="number" min="1" max="180" value="5" required>
                     </label>
-                    <label>Question <span class="req" aria-hidden="true">*</span>
-                        <textarea name="question" rows="2" required placeholder="Enter the multiple-choice question"></textarea>
-                    </label>
-                    <div class="options">
-                        <label>Option A <span class="req" aria-hidden="true">*</span>
-                            <input name="a" required>
-                        </label>
-                        <label>Option B <span class="req" aria-hidden="true">*</span>
-                            <input name="b" required>
-                        </label>
-                        <label>Option C <span class="req" aria-hidden="true">*</span>
-                            <input name="c" required>
-                        </label>
-                        <label>Option D <span class="req" aria-hidden="true">*</span>
-                            <input name="d" required>
-                        </label>
+                    <div id="questionBlocks"></div>
+                    <div class="form-actions">
+                        <button type="button" id="addQuestionBtn" class="secondary">+ Add another question</button>
+                        <button type="submit" class="primary">Save quiz</button>
                     </div>
-                    <label>Correct answer <span class="req" aria-hidden="true">*</span>
-                        <select name="correct">
-                            <option value="0">Option A</option>
-                            <option value="1">Option B</option>
-                            <option value="2">Option C</option>
-                            <option value="3">Option D</option>
-                        </select>
-                    </label>
-                    <button type="submit" class="primary">Save quiz</button>
                 </form>
             </div>
+        </section>
+
+        <section id="manageQuizzes" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Manage quizzes</h3>
+                    <p>Review, create, or remove quizzes stored in this browser.</p>
+                </div>
+                <div class="btn-group">
+                    <button type="button" id="resetQuizzesBtn" class="outline">Reset sample quizzes</button>
+                </div>
+            </div>
+            <div id="manageQuizFeedback" class="notice success hidden" role="status"></div>
+            <div id="manageQuizList"></div>
+        </section>
+
+        <section id="classResults" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Class results</h3>
+                    <p>All quiz attempts recorded in this browser.</p>
+                </div>
+                <div class="btn-group">
+                    <select id="resultFilter" aria-label="Filter results by quiz">
+                        <option value="">All quizzes</option>
+                    </select>
+                    <button type="button" id="clearAllResultsBtn" class="outline">Clear all</button>
+                </div>
+            </div>
+            <div id="classResultList"></div>
+        </section>
+
+        <section id="subjects" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Department subjects</h3>
+                    <p>Admin control: manage subjects available when creating quizzes.</p>
+                </div>
+            </div>
+            <div class="formbox compact-form">
+                <form id="subjectForm" class="inline-form">
+                    <input name="subjectName" required placeholder="Subject name (e.g., Microbiology)" aria-label="Subject name">
+                    <input name="department" required placeholder="Department (e.g., Life Sciences)" aria-label="Department">
+                    <button type="submit" class="primary">Add subject</button>
+                </form>
+            </div>
+            <div id="subjectList"></div>
+        </section>
+
+        <section id="users" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Department users (Demo)</h3>
+                    <p>Admin control: manage demo student and teacher profiles.</p>
+                </div>
+            </div>
+            <div class="formbox compact-form">
+                <form id="userForm" class="inline-form">
+                    <input name="fullName" required placeholder="Full name" aria-label="Full name">
+                    <input name="userCode" required placeholder="ID (e.g., STU-104)" aria-label="Student or Employee ID">
+                    <select name="userRole" aria-label="User role">
+                        <option value="Student">Student</option>
+                        <option value="Teacher">Teacher</option>
+                    </select>
+                    <button type="submit" class="primary">Add user</button>
+                </form>
+            </div>
+            <div id="userList"></div>
         </section>
 
         <section id="quiz" class="view hidden">

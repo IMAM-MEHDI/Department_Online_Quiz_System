@@ -1,6 +1,9 @@
 const STORAGE_KEYS = {
     quizzes: 'quizportal_quizzes',
-    history: 'quizportal_history'
+    history: 'quizportal_history',
+    subjects: 'quizportal_subjects',
+    users: 'quizportal_users',
+    role: 'quizportal_role'
 };
 
 const SAMPLE_QUIZZES = [
@@ -98,16 +101,60 @@ const SAMPLE_QUIZZES = [
     }
 ];
 
+const SAMPLE_SUBJECTS = [
+    { id: 'sub_1', name: 'Zoology', department: 'Life Sciences' },
+    { id: 'sub_2', name: 'Ecology', department: 'Environmental Studies' },
+    { id: 'sub_3', name: 'Biology', department: 'Biological Sciences' }
+];
+
+const SAMPLE_USERS = [
+    { id: 'usr_1', name: 'Amina Rahman', code: 'STU-101', role: 'Student', active: true },
+    { id: 'usr_2', name: 'Imam Mehdi', code: 'STU-102', role: 'Student', active: true },
+    { id: 'usr_3', name: 'Dr. Farhana Karim', code: 'FAC-201', role: 'Teacher', active: true }
+];
+
 const VIEW_TITLES = {
     dashboard: 'Dashboard',
     quizzes: 'Available Quizzes',
     results: 'My Results',
     admin: 'Create Quiz',
+    manageQuizzes: 'Manage Quizzes',
+    classResults: 'Class Results',
+    subjects: 'Department Subjects',
+    users: 'Department Users',
     quiz: 'Quiz'
+};
+
+const ROLE_CONFIG = {
+    student: {
+        heroTag: 'WELCOME BACK',
+        heroTitle: 'Learn. Practice. Improve.',
+        heroDesc: 'Check your quizzes and track your progress.',
+        heroBtn: 'Explore quizzes →',
+        heroTarget: 'quizzes'
+    },
+    teacher: {
+        heroTag: 'TEACHER WORKSPACE',
+        heroTitle: 'Create. Manage. Evaluate.',
+        heroDesc: 'Build multiple-choice quizzes and review class performance.',
+        heroBtn: 'Create a quiz →',
+        heroTarget: 'admin'
+    },
+    admin: {
+        heroTag: 'ADMINISTRATION',
+        heroTitle: 'Organize. Oversee. Maintain.',
+        heroDesc: 'Manage department subjects, demo users, and quiz records.',
+        heroBtn: 'Manage subjects →',
+        heroTarget: 'subjects'
+    }
 };
 
 let quizzes = loadStored(STORAGE_KEYS.quizzes, SAMPLE_QUIZZES);
 let history = loadStored(STORAGE_KEYS.history, []);
+let subjects = loadStored(STORAGE_KEYS.subjects, SAMPLE_SUBJECTS);
+let users = loadStored(STORAGE_KEYS.users, SAMPLE_USERS);
+let currentRole = localStorage.getItem(STORAGE_KEYS.role) || 'student';
+
 let activeQuiz = null;
 let questionIndex = 0;
 let selectedAnswers = [];
@@ -128,6 +175,8 @@ function loadStored(key, fallback) {
 function saveState() {
     localStorage.setItem(STORAGE_KEYS.quizzes, JSON.stringify(quizzes));
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+    localStorage.setItem(STORAGE_KEYS.subjects, JSON.stringify(subjects));
+    localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
 }
 
 function escapeHtml(value) {
@@ -147,8 +196,39 @@ function stopTimer() {
     }
 }
 
+function showNotice(selector, message) {
+    const el = $(selector);
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove('hidden');
+}
+
+function hideNotice(selector) {
+    const el = $(selector);
+    if (!el) return;
+    el.textContent = '';
+    el.classList.add('hidden');
+}
+
+function applyRole(role) {
+    currentRole = ROLE_CONFIG[role] ? role : 'student';
+    localStorage.setItem(STORAGE_KEYS.role, currentRole);
+    $('#roleSelect').value = currentRole;
+
+    document.querySelectorAll('.nav[data-roles]').forEach(btn => {
+        const allowed = btn.dataset.roles.split(',');
+        btn.classList.toggle('hidden', !allowed.includes(currentRole));
+    });
+
+    const activeNav = document.querySelector('.nav.active');
+    if (activeNav && activeNav.classList.contains('hidden')) {
+        go('dashboard');
+    } else {
+        renderDashboard();
+    }
+}
+
 function go(view) {
-    // Stop any running quiz timer when leaving the quiz attempt screen.
     if (view !== 'quiz') {
         stopTimer();
     }
@@ -168,21 +248,11 @@ function go(view) {
     if (view === 'dashboard') renderDashboard();
     if (view === 'quizzes') renderQuizList();
     if (view === 'results') renderResults();
-    if (view === 'admin') hideNotice('#formFeedback');
-}
-
-function showNotice(selector, message) {
-    const el = $(selector);
-    if (!el) return;
-    el.textContent = message;
-    el.classList.remove('hidden');
-}
-
-function hideNotice(selector) {
-    const el = $(selector);
-    if (!el) return;
-    el.textContent = '';
-    el.classList.add('hidden');
+    if (view === 'admin') initCreateForm();
+    if (view === 'manageQuizzes') renderManageQuizzes();
+    if (view === 'classResults') renderClassResults();
+    if (view === 'subjects') renderSubjects();
+    if (view === 'users') renderUsers();
 }
 
 function renderQuizCard(quizItem) {
@@ -200,13 +270,41 @@ function renderQuizCard(quizItem) {
 }
 
 function renderDashboard() {
+    const cfg = ROLE_CONFIG[currentRole];
+    $('#heroTag').textContent = cfg.heroTag;
+    $('#heroTitle').textContent = cfg.heroTitle;
+    $('#heroDesc').textContent = cfg.heroDesc;
+    $('#heroBtn').textContent = cfg.heroBtn;
+    $('#heroBtn').dataset.goto = cfg.heroTarget;
+
     const avg = history.length
         ? Math.round(history.reduce((sum, item) => sum + item.score, 0) / history.length)
         : 0;
+    const totalQuestions = quizzes.reduce((sum, q) => sum + q.questions.length, 0);
 
-    $('#available').textContent = quizzes.length;
-    $('#completed').textContent = history.length;
-    $('#average').textContent = `${avg}%`;
+    if (currentRole === 'teacher') {
+        $('#stat1Label').textContent = 'Total Quizzes';
+        $('#stat2Label').textContent = 'Total Questions';
+        $('#stat3Label').textContent = 'Class Attempts';
+        $('#available').textContent = quizzes.length;
+        $('#completed').textContent = totalQuestions;
+        $('#average').textContent = history.length;
+    } else if (currentRole === 'admin') {
+        $('#stat1Label').textContent = 'Active Subjects';
+        $('#stat2Label').textContent = 'Department Users';
+        $('#stat3Label').textContent = 'Total Quizzes';
+        $('#available').textContent = subjects.length;
+        $('#completed').textContent = users.length;
+        $('#average').textContent = quizzes.length;
+    } else {
+        $('#stat1Label').textContent = 'Available Quizzes';
+        $('#stat2Label').textContent = 'Quizzes Completed';
+        $('#stat3Label').textContent = 'Average Score';
+        $('#available').textContent = quizzes.length;
+        $('#completed').textContent = history.length;
+        $('#average').textContent = `${avg}%`;
+    }
+
     $('#featured').innerHTML = quizzes.slice(0, 3).map(renderQuizCard).join('')
         || '<div class="empty">No quizzes yet.</div>';
 }
@@ -249,6 +347,190 @@ function renderResults() {
             </div>
         `)
         .join('');
+}
+
+function renderSubjectSuggestions() {
+    const datalist = $('#subjectSuggestions');
+    if (!datalist) return;
+    datalist.innerHTML = subjects
+        .map(sub => `<option value="${escapeHtml(sub.name)}"></option>`)
+        .join('');
+}
+
+function createQuestionBlockHtml(index) {
+    return `
+        <div class="question-block" data-q-index="${index}">
+            <div class="question-block-head">
+                <strong>Question ${index + 1} <span class="req" aria-hidden="true">*</span></strong>
+                ${index > 0 ? '<button type="button" class="outline remove-q-btn">Remove</button>' : ''}
+            </div>
+            <label>Question text <span class="req" aria-hidden="true">*</span>
+                <textarea class="q-text" rows="2" required placeholder="Enter the multiple-choice question"></textarea>
+            </label>
+            <div class="options">
+                <label>Option A <span class="req" aria-hidden="true">*</span>
+                    <input class="q-opt-0" required>
+                </label>
+                <label>Option B <span class="req" aria-hidden="true">*</span>
+                    <input class="q-opt-1" required>
+                </label>
+                <label>Option C <span class="req" aria-hidden="true">*</span>
+                    <input class="q-opt-2" required>
+                </label>
+                <label>Option D <span class="req" aria-hidden="true">*</span>
+                    <input class="q-opt-3" required>
+                </label>
+            </div>
+            <label>Correct answer <span class="req" aria-hidden="true">*</span>
+                <select class="q-correct">
+                    <option value="0">Option A</option>
+                    <option value="1">Option B</option>
+                    <option value="2">Option C</option>
+                    <option value="3">Option D</option>
+                </select>
+            </label>
+        </div>
+    `;
+}
+
+function refreshQuestionNumbers() {
+    document.querySelectorAll('#questionBlocks .question-block').forEach((block, idx) => {
+        block.dataset.qIndex = idx;
+        const heading = block.querySelector('.question-block-head strong');
+        if (heading) {
+            heading.innerHTML = `Question ${idx + 1} <span class="req" aria-hidden="true">*</span>`;
+        }
+    });
+}
+
+function initCreateForm() {
+    hideNotice('#formFeedback');
+    renderSubjectSuggestions();
+    const container = $('#questionBlocks');
+    if (container && !container.children.length) {
+        container.innerHTML = createQuestionBlockHtml(0);
+    }
+}
+
+function renderManageQuizzes() {
+    hideNotice('#manageQuizFeedback');
+    if (!quizzes.length) {
+        $('#manageQuizList').innerHTML = '<div class="empty">No quizzes available.</div>';
+        return;
+    }
+
+    $('#manageQuizList').innerHTML = quizzes.map(item => `
+        <div class="result">
+            <div>
+                <b>${escapeHtml(item.title)}</b>
+                <p>${escapeHtml(item.category)} · ${item.questions.length} question${item.questions.length === 1 ? '' : 's'} · ${Number(item.duration)} min</p>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="secondary" onclick="startQuiz('${escapeHtml(item.id)}')">Preview</button>
+                <button type="button" class="outline" onclick="deleteQuiz('${escapeHtml(item.id)}')">Delete</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function deleteQuiz(id) {
+    const target = quizzes.find(q => q.id === id);
+    if (!target) return;
+    if (!confirm(`Delete quiz "${target.title}"?`)) return;
+
+    quizzes = quizzes.filter(q => q.id !== id);
+    saveState();
+    renderManageQuizzes();
+    renderDashboard();
+    showNotice('#manageQuizFeedback', `Deleted quiz "${target.title}".`);
+}
+
+function renderClassResults() {
+    const filterSelect = $('#resultFilter');
+    const selectedTitle = filterSelect.value;
+    const uniqueTitles = [...new Set(history.map(item => item.title))];
+
+    filterSelect.innerHTML = '<option value="">All quizzes</option>'
+        + uniqueTitles.map(t => `<option value="${escapeHtml(t)}" ${t === selectedTitle ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('');
+
+    const filtered = selectedTitle ? history.filter(item => item.title === selectedTitle) : history;
+    $('#clearAllResultsBtn').disabled = history.length === 0;
+
+    if (!filtered.length) {
+        $('#classResultList').innerHTML = '<div class="empty">No attempts recorded yet.</div>';
+        return;
+    }
+
+    $('#classResultList').innerHTML = filtered
+        .slice()
+        .reverse()
+        .map(item => `
+            <div class="result">
+                <div>
+                    <b>${escapeHtml(item.title)}</b>
+                    <p>${escapeHtml(item.date)} · ${item.correct}/${item.total} correct</p>
+                </div>
+                <span class="score">${item.score}%</span>
+            </div>
+        `)
+        .join('');
+}
+
+function renderSubjects() {
+    if (!subjects.length) {
+        $('#subjectList').innerHTML = '<div class="empty">No subjects added yet.</div>';
+        return;
+    }
+
+    $('#subjectList').innerHTML = subjects.map(sub => `
+        <div class="result">
+            <div>
+                <b>${escapeHtml(sub.name)}</b>
+                <p>Department: ${escapeHtml(sub.department)}</p>
+            </div>
+            <button type="button" class="outline" onclick="deleteSubject('${escapeHtml(sub.id)}')">Remove</button>
+        </div>
+    `).join('');
+}
+
+function deleteSubject(id) {
+    subjects = subjects.filter(sub => sub.id !== id);
+    saveState();
+    renderSubjects();
+    renderDashboard();
+}
+
+function renderUsers() {
+    if (!users.length) {
+        $('#userList').innerHTML = '<div class="empty">No department users added yet.</div>';
+        return;
+    }
+
+    $('#userList').innerHTML = users.map(usr => `
+        <div class="result">
+            <div>
+                <b>${escapeHtml(usr.name)}</b> <span class="${usr.active ? 'badge-active' : 'badge-inactive'}">${usr.active ? 'Active' : 'Inactive'}</span>
+                <p>${escapeHtml(usr.role)} · ID: ${escapeHtml(usr.code)}</p>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="secondary" onclick="toggleUserStatus('${escapeHtml(usr.id)}')">${usr.active ? 'Deactivate' : 'Activate'}</button>
+                <button type="button" class="outline" onclick="deleteUser('${escapeHtml(usr.id)}')">Remove</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function toggleUserStatus(id) {
+    users = users.map(usr => usr.id === id ? { ...usr, active: !usr.active } : usr);
+    saveState();
+    renderUsers();
+}
+
+function deleteUser(id) {
+    users = users.filter(usr => usr.id !== id);
+    saveState();
+    renderUsers();
+    renderDashboard();
 }
 
 function formatTime(totalSeconds) {
@@ -366,6 +648,8 @@ function finishQuiz(timedOut = false) {
     });
     saveState();
 
+    const resultView = currentRole === 'student' ? 'results' : 'classResults';
+
     $('#quizStage').innerHTML = `
         <div class="quiz-shell">
             <div style="text-align:center">
@@ -373,8 +657,8 @@ function finishQuiz(timedOut = false) {
                 <p>${escapeHtml(activeQuiz.title)}</p>
                 <h1 style="color:var(--purple);font-size:50px">${score}%</h1>
                 <p>${correct} out of ${total} correct answers</p>
-                <button type="button" class="primary" onclick="go('results')">See results</button>
-                <button type="button" class="outline" onclick="go('quizzes')">Other quizzes</button>
+                <button type="button" class="primary" onclick="go('${resultView}')">See results</button>
+                <button type="button" class="outline" onclick="go('${currentRole === 'admin' ? 'manageQuizzes' : 'quizzes'}')">Back to quizzes</button>
             </div>
             <h3>Answer review</h3>
             ${activeQuiz.questions.map((question, idx) => {
@@ -407,7 +691,12 @@ document.querySelectorAll('[data-goto]').forEach(btn => {
     btn.addEventListener('click', () => go(btn.dataset.goto));
 });
 
+$('#roleSelect').addEventListener('change', event => {
+    applyRole(event.target.value);
+});
+
 $('#search').addEventListener('input', renderQuizList);
+$('#resultFilter').addEventListener('change', renderClassResults);
 
 $('#clear').addEventListener('click', () => {
     if (!history.length) return;
@@ -419,6 +708,38 @@ $('#clear').addEventListener('click', () => {
     }
 });
 
+$('#clearAllResultsBtn').addEventListener('click', () => {
+    if (!history.length) return;
+    if (confirm('Clear all class results saved in this browser?')) {
+        history = [];
+        saveState();
+        renderClassResults();
+        renderDashboard();
+    }
+});
+
+$('#resetQuizzesBtn').addEventListener('click', () => {
+    if (confirm('Restore default sample quizzes? Custom quizzes will be removed.')) {
+        quizzes = JSON.parse(JSON.stringify(SAMPLE_QUIZZES));
+        saveState();
+        renderManageQuizzes();
+        renderDashboard();
+        showNotice('#manageQuizFeedback', 'Sample quizzes restored.');
+    }
+});
+
+$('#addQuestionBtn').addEventListener('click', () => {
+    const container = $('#questionBlocks');
+    const nextIndex = container.children.length;
+    container.insertAdjacentHTML('beforeend', createQuestionBlockHtml(nextIndex));
+});
+
+$('#questionBlocks').addEventListener('click', event => {
+    if (!event.target.classList.contains('remove-q-btn')) return;
+    event.target.closest('.question-block').remove();
+    refreshQuestionNumbers();
+});
+
 $('#createForm').addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
@@ -428,12 +749,18 @@ $('#createForm').addEventListener('submit', event => {
     const category = String(formData.get('category') || '').trim();
     const description = String(formData.get('description') || '').trim();
     const duration = Number(formData.get('duration'));
-    const question = String(formData.get('question') || '').trim();
-    const options = ['a', 'b', 'c', 'd'].map(key => String(formData.get(key) || '').trim());
-    const correct = Number(formData.get('correct'));
 
-    if (!title || !category || !question || options.some(opt => !opt) || !Number.isFinite(duration) || duration < 1) {
-        showNotice('#formFeedback', 'Please fill in all required fields with valid values.');
+    const blocks = [...document.querySelectorAll('#questionBlocks .question-block')];
+    const parsedQuestions = blocks.map(block => ({
+        q: block.querySelector('.q-text').value.trim(),
+        options: [0, 1, 2, 3].map(i => block.querySelector(`.q-opt-${i}`).value.trim()),
+        correct: Number(block.querySelector('.q-correct').value)
+    }));
+
+    const hasInvalidQuestion = parsedQuestions.some(item => !item.q || item.options.some(opt => !opt));
+
+    if (!title || !category || !Number.isFinite(duration) || duration < 1 || !parsedQuestions.length || hasInvalidQuestion) {
+        showNotice('#formFeedback', 'Please fill in all required quiz and question fields.');
         return;
     }
 
@@ -445,13 +772,45 @@ $('#createForm').addEventListener('submit', event => {
         category,
         description,
         duration,
-        questions: [{ q: question, options, correct }]
+        questions: parsedQuestions
     });
 
     saveState();
     form.reset();
+    $('#questionBlocks').innerHTML = createQuestionBlockHtml(0);
     go('quizzes');
-    showNotice('#quizFeedback', `Quiz "${title}" saved in this browser.`);
+    showNotice('#quizFeedback', `Quiz "${title}" (${parsedQuestions.length} question${parsedQuestions.length === 1 ? '' : 's'}) saved in this browser.`);
 });
 
-renderDashboard();
+$('#subjectForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const formData = new FormData(form);
+    const name = String(formData.get('subjectName') || '').trim();
+    const department = String(formData.get('department') || '').trim();
+    if (!name || !department) return;
+
+    subjects.push({ id: 'sub_' + Date.now(), name, department });
+    saveState();
+    form.reset();
+    renderSubjects();
+    renderDashboard();
+});
+
+$('#userForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const formData = new FormData(form);
+    const name = String(formData.get('fullName') || '').trim();
+    const code = String(formData.get('userCode') || '').trim();
+    const role = String(formData.get('userRole') || 'Student');
+    if (!name || !code) return;
+
+    users.push({ id: 'usr_' + Date.now(), name, code, role, active: true });
+    saveState();
+    form.reset();
+    renderUsers();
+    renderDashboard();
+});
+
+applyRole(currentRole);
