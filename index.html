@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Department Online Quiz System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo">DQ</div>
+            <div>
+                <b>Quiz Portal</b>
+                <small>Department Learning</small>
+            </div>
+        </div>
+        <nav aria-label="Primary navigation">
+            <button type="button" class="nav active" data-view="dashboard" title="Dashboard">
+                <span class="nav-icon" aria-hidden="true">⌂</span>
+                <span class="nav-label">Dashboard</span>
+            </button>
+            <button type="button" class="nav" data-view="quizzes" title="Available Quizzes">
+                <span class="nav-icon" aria-hidden="true">▣</span>
+                <span class="nav-label">Available Quizzes</span>
+            </button>
+            <button type="button" class="nav" data-view="results" title="My Results">
+                <span class="nav-icon" aria-hidden="true">◷</span>
+                <span class="nav-label">My Results</span>
+            </button>
+            <button type="button" class="nav" data-view="admin" title="Create Quiz">
+                <span class="nav-icon" aria-hidden="true">＋</span>
+                <span class="nav-label">Create Quiz</span>
+            </button>
+        </nav>
+        <div class="sidefoot">Local demo version<br><small>Saved in this browser</small></div>
+    </aside>
+
+    <main>
+        <header>
+            <div>
+                <small>DEPARTMENT PORTAL</small>
+                <h1 id="pageTitle">Dashboard</h1>
+            </div>
+            <div class="user">👤 Student</div>
+        </header>
+
+        <section id="dashboard" class="view">
+            <div class="hero">
+                <small>WELCOME BACK</small>
+                <h2>Learn. Practice. Improve.</h2>
+                <p>Check your quizzes and track your progress.</p>
+                <button type="button" class="lightbtn" data-goto="quizzes">Explore quizzes →</button>
+            </div>
+            <div class="stats">
+                <div><small>Available Quizzes</small><b id="available">0</b></div>
+                <div><small>Quizzes Completed</small><b id="completed">0</b></div>
+                <div><small>Average Score</small><b id="average">0%</b></div>
+            </div>
+            <div class="heading">
+                <div>
+                    <h3>Featured quizzes</h3>
+                    <p>Choose a topic to test your knowledge.</p>
+                </div>
+                <button type="button" class="link" data-goto="quizzes">View all →</button>
+            </div>
+            <div id="featured" class="cards"></div>
+        </section>
+
+        <section id="quizzes" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Available quizzes</h3>
+                    <p>Choose a quiz and test your knowledge.</p>
+                </div>
+                <input id="search" type="search" placeholder="Search quizzes..." aria-label="Search quizzes">
+            </div>
+            <div id="quizFeedback" class="notice success hidden" role="status"></div>
+            <div id="quizList" class="cards"></div>
+        </section>
+
+        <section id="results" class="view hidden">
+            <div class="heading">
+                <div>
+                    <h3>Quiz history</h3>
+                    <p>Completed attempts on this browser.</p>
+                </div>
+                <button type="button" id="clear" class="outline">Clear history</button>
+            </div>
+            <div id="resultList"></div>
+        </section>
+
+        <section id="admin" class="view hidden">
+            <div class="formbox">
+                <h3>Create quiz</h3>
+                <p>Starter version: create a quiz containing one MCQ. Fields marked <span class="req">*</span> are required.</p>
+                <div id="formFeedback" class="notice error hidden" role="alert"></div>
+                <form id="createForm">
+                    <label>Quiz title <span class="req" aria-hidden="true">*</span>
+                        <input name="title" required placeholder="e.g., Genetics Basics">
+                    </label>
+                    <label>Category <span class="req" aria-hidden="true">*</span>
+                        <input name="category" required placeholder="Zoology, Ecology, etc.">
+                    </label>
+                    <label>Description
+                        <textarea name="description" rows="2" placeholder="Brief summary of the quiz topic"></textarea>
+                    </label>
+                    <label>Duration (minutes) <span class="req" aria-hidden="true">*</span>
+                        <input name="duration" type="number" min="1" max="180" value="5" required>
+                    </label>
+                    <label>Question <span class="req" aria-hidden="true">*</span>
+                        <textarea name="question" rows="2" required placeholder="Enter the multiple-choice question"></textarea>
+                    </label>
+                    <div class="options">
+                        <label>Option A <span class="req" aria-hidden="true">*</span>
+                            <input name="a" required>
+                        </label>
+                        <label>Option B <span class="req" aria-hidden="true">*</span>
+                            <input name="b" required>
+                        </label>
+                        <label>Option C <span class="req" aria-hidden="true">*</span>
+                            <input name="c" required>
+                        </label>
+                        <label>Option D <span class="req" aria-hidden="true">*</span>
+                            <input name="d" required>
+                        </label>
+                    </div>
+                    <label>Correct answer <span class="req" aria-hidden="true">*</span>
+                        <select name="correct">
+                            <option value="0">Option A</option>
+                            <option value="1">Option B</option>
+                            <option value="2">Option C</option>
+                            <option value="3">Option D</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="primary">Save quiz</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="quiz" class="view hidden">
+            <div id="quizStage"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
